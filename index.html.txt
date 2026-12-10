@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>سیستەمی کاشێر و کۆگای مارکێت</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Vazirmatn for crisp Kurdish Sorani typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- HTML5-QRCode Library for Cross-Platform Mobile Camera Barcode Scanning -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Vazirmatn', 'sans-serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #e2e8f0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        input, textarea {
+            user-select: text;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        #qr-reader {
+            border: none !important;
+            border-radius: 1rem;
+            overflow: hidden;
+        }
+        #qr-reader video {
+            border-radius: 1rem;
+            object-fit: cover;
+            width: 100% !important;
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #receipt-modal, #receipt-modal * {
+                visibility: visible;
+            }
+            #receipt-modal {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex justify-center items-start">
+
+    <!-- Mobile-First App Container (Max 480px centered on desktop, full width on mobile) -->
+    <div id="app-shell" class="w-full max-w-[480px] min-h-screen bg-slate-50 shadow-2xl flex flex-col relative pb-24">
+
+        <!-- Sticky Top Header -->
+        <header class="sticky top-0 z-30 bg-emerald-600 text-white px-4 py-3.5 shadow-md flex items-center justify-between rounded-b-2xl">
+            <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-emerald-700/80 border border-emerald-400/30 flex items-center justify-center shrink-0 shadow-inner">
+                    <svg class="w-6 h-6 text-emerald-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                    </svg>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5">
+                        <h1 id="market-name-display" onclick="openEditMarketName()" class="text-lg font-extrabold truncate cursor-pointer active:opacity-80">مارکێتەکەم</h1>
+                        <button onclick="openEditMarketName()" aria-label="گۆڕینی ناوی مارکێت" class="p-1 text-emerald-100 hover:text-white rounded-lg">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-emerald-100 font-medium">سیستەمی کاشێر و کۆگای مۆبایل</p>
+                </div>
+            </div>
+
+            <!-- Hosting / Camera Tip Button -->
+            <button onclick="openHostingGuideModal()" class="shrink-0 bg-emerald-700 hover:bg-emerald-800 active:scale-95 transition border border-emerald-400/40 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm min-h-[42px]">
+                <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span>چۆنیەتی کارپێکردن</span>
+            </button>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 p-4 space-y-4">
+
+            <!-- ========================================== -->
+            <!-- TAB 1: فرۆشتن (POS / SELLING)              -->
+            <!-- ========================================== -->
+            <section id="tab-sales" class="space-y-4">
+                
+                <!-- Top Search Bar + Prominent Camera Scan Button -->
+                <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+                    <div class="flex gap-2">
+                        <div class="relative flex-1 flex items-center">
+                            <svg class="w-5 h-5 text-slate-400 absolute right-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                            <input type="text" id="pos-search-input" oninput="renderPosProducts()" onkeydown="handlePosSearchEnter(event)" placeholder="گەڕان بەپێی ناو یان بارکۆد..." class="w-full bg-slate-100 focus:bg-white text-slate-800 placeholder-slate-400 text-sm rounded-xl pr-9 pl-8 py-3 border border-transparent focus:border-emerald-600 focus:outline-none transition min-h-[48px]">
+                            <button id="pos-clear-search" onclick="clearPosSearch()" class="hidden absolute left-2.5 text-slate-400 hover:text-slate-600 p-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <button onclick="openScanner('pos')" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition text-white px-4 rounded-xl font-extrabold text-sm flex items-center gap-1.5 shadow-md shadow-emerald-600/20 min-h-[48px]">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"/>
+                            </svg>
+                            <span>سکان</span>
+                        </button>
+                    </div>
+
+                    <!-- Quick-Pick Product Grid -->
+                    <div>
+                        <div class="flex items-center justify-between px-1 mb-2">
+                            <span class="text-xs font-bold text-slate-500">کاڵا بەردەستەکان</span>
+                            <span id="pos-available-count" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">0 مادە</span>
+                        </div>
+                        <div id="pos-quick-products" class="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto no-scrollbar pr-0.5">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Shopping Cart Drawer/Panel -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    <div class="bg-slate-800 text-white px-4 py-3 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+                            </svg>
+                            <h2 class="font-bold text-sm">سەبەتەی فرۆشتن</h2>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="cart-item-count" class="bg-emerald-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">0 دانە</span>
+                            <button onclick="clearCart()" id="clear-cart-btn" class="hidden text-xs text-rose-300 hover:text-rose-200 underline px-1">بەتاڵکردن</button>
+                        </div>
+                    </div>
+
+                    <!-- Cart Items Container -->
+                    <div id="cart-items-list" class="divide-y divide-slate-100 max-h-60 overflow-y-auto">
+                        <!-- Injected by JS -->
+                    </div>
+
+                    <!-- Discount, Grand Total & Checkout Button -->
+                    <div class="bg-slate-50 p-4 border-t border-slate-200 space-y-3">
+                        <!-- Optional Discount Input -->
+                        <div class="flex items-center justify-between gap-3 bg-white px-3 py-2 rounded-xl border border-slate-200">
+                            <label for="cart-discount-input" class="text-xs font-bold text-slate-600 shrink-0">داشکاندن (دینار):</label>
+                            <input type="number" id="cart-discount-input" min="0" oninput="renderCart()" placeholder="0" class="w-32 text-left bg-slate-50 focus:bg-white border border-slate-200 focus:border-emerald-600 rounded-lg px-2.5 py-1.5 text-sm font-bold text-slate-800 focus:outline-none">
+                        </div>
+
+                        <div class="flex items-center justify-between pt-1">
+                            <span class="text-sm font-extrabold text-slate-700">کۆی گشتی:</span>
+                            <span id="cart-total-price" class="text-2xl font-black text-emerald-600">0 دینار</span>
+                        </div>
+
+                        <button onclick="completeSale()" id="complete-sale-btn" disabled class="w-full bg-emerald-600 disabled:bg-slate-300 disabled:text-slate-500 hover:bg-emerald-700 active:scale-[0.99] transition text-white font-extrabold text-base py-3.5 px-4 rounded-xl shadow-md disabled:shadow-none flex items-center justify-center gap-2 min-h-[54px]">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span>تەواوکردنی فرۆشتن</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- TAB 2: مادەکان (PRODUCTS & REGISTRATION)   -->
+            <!-- ========================================== -->
+            <section id="tab-products" class="hidden space-y-4">
+                
+                <!-- Sample Data Clear Banner (Shown only if sample data exists) -->
+                <div id="sample-data-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-amber-900">چەند مادەیەکی نموونەیی تێدایە بۆ تاقیکردنەوە.</span>
+                    <button onclick="confirmClearSampleData()" class="shrink-0 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-2 rounded-xl min-h-[36px]">سڕینەوەی نموونەکان</button>
+                </div>
+
+                <!-- Add / Edit Product Form -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3.5">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                        <h2 id="product-form-title" class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                            <span>تۆمارکردنی مادەی نوێ</span>
+                        </h2>
+                        <button type="button" id="cancel-edit-btn" onclick="resetProductForm()" class="hidden text-xs font-bold text-rose-600 bg-rose-50 px-2.5 py-1.5 rounded-lg">هەڵوەشاندنەوە</button>
+                    </div>
+
+                    <form id="product-form" onsubmit="saveProduct(event)" class="space-y-3">
+                        <input type="hidden" id="prod-id">
+
+                        <!-- Product Name -->
+                        <div>
+                            <label for="prod-name" class="block text-xs font-bold text-slate-700 mb-1">ناوی مادە <span class="text-rose-500">*</span></label>
+                            <input type="text" id="prod-name" required placeholder="نموونە: برنجی بەسمەتی ٥ کیلۆ" class="w-full bg-slate-50 focus:bg-white border border-slate-200 focus:border-emerald-600 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none min-h-[46px]">
+                        </div>
+
+                        <!-- Selling Price & Stock Quantity -->
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label for="prod-price" class="block text-xs font-bold text-slate-700 mb-1">نرخی فرۆشتن (دینار) <span class="text-rose-500">*</span></label>
+                                <input type="number" id="prod-price" step="any" min="0" required placeholder="نموونە: 1500" class="w-full bg-slate-50 focus:bg-white border border-slate-200 focus:border-emerald-600 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none min-h-[46px]">
+                            </div>
+                            <div>
+                                <label for="prod-stock" class="block text-xs font-bold text-slate-700 mb-1">ژمارە لە کۆگا <span class="text-rose-500">*</span></label>
+                                <input type="number" id="prod-stock" min="0" required placeholder="نموونە: 24" class="w-full bg-slate-50 focus:bg-white border border-slate-200 focus:border-emerald-600 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none min-h-[46px]">
+                            </div>
+                        </div>
+
+                        <!-- Barcode Input with Scan & Generate EAN-13 -->
+                        <div>
+                            <label for="prod-barcode" class="block text-xs font-bold text-slate-700 mb-1">بارکۆد <span class="text-rose-500">*</span></label>
+                            <div class="flex gap-2">
+                                <input type="text" id="prod-barcode" required placeholder="ژمارەی بارکۆد..." class="flex-1 min-w-0 bg-slate-50 focus:bg-white border border-slate-200 focus:border-emerald-600 rounded-xl px-3.5 py-2.5 text-sm font-mono text-slate-800 focus:outline-none min-h-[46px]">
+                                <button type="button" onclick="openScanner('register')" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-3.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm min-h-[46px]">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"/>
+                                    </svg>
+                                    <span>سکان</span>
+                                </button>
+                            </div>
+                            <div class="flex justify-end mt-1.5">
+                                <button type="button" onclick="generateAutoBarcode()" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 py-1.5 px-2.5 rounded-lg bg-emerald-50">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                    </svg>
+                                    <span>دروستکردنی بارکۆد (EAN-13)</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Save Button -->
+                        <button type="submit" id="save-product-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] transition text-white font-extrabold text-sm py-3.5 rounded-xl shadow-md flex items-center justify-center gap-2 min-h-[48px]">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
+                            </svg>
+                            <span id="save-product-btn-text">پاشەکەوتکردنی مادە</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Searchable List of All Registered Products -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-extrabold text-slate-800">لیستی مادەکان</h3>
+                        <span id="total-products-badge" class="bg-emerald-100 text-emerald-800 text-xs font-extrabold px-2.5 py-1 rounded-full">0 مادە</span>
+                    </div>
+
+                    <div class="relative flex items-center">
+                        <svg class="w-4 h-4 text-slate-400 absolute right-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <input type="text" id="inventory-search-input" oninput="renderInventoryList()" placeholder="گەڕان بە ناو یان بارکۆد..." class="w-full bg-slate-100 focus:bg-white border border-transparent focus:border-emerald-600 rounded-xl pr-10 pl-3 py-2.5 text-sm text-slate-800 focus:outline-none min-h-[44px]">
+                    </div>
+
+                    <div id="inventory-list-container" class="space-y-2.5">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- TAB 3: فرۆشراوەکان (SALES REPORTS & BACKUP) -->
+            <!-- ========================================== -->
+            <section id="tab-history" class="hidden space-y-4">
+                
+                <!-- 3 Summary Cards -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="col-span-2 bg-gradient-to-l from-emerald-600 to-emerald-700 text-white p-4 rounded-2xl shadow-md flex items-center justify-between">
+                        <div>
+                            <div class="text-xs text-emerald-100 font-semibold mb-1">فرۆشی ئەمڕۆ</div>
+                            <div id="today-sales-total" class="text-2xl font-black tracking-tight">0 دینار</div>
+                        </div>
+                        <div class="bg-white/15 p-3 rounded-2xl">
+                            <svg class="w-7 h-7 text-emerald-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 p-3.5 rounded-2xl shadow-sm">
+                        <div class="text-xs text-slate-500 font-semibold mb-1">کۆی فرۆشراوەکان</div>
+                        <div id="alltime-sales-total" class="text-lg font-black text-slate-800 tracking-tight">0 دینار</div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 p-3.5 rounded-2xl shadow-sm">
+                        <div class="text-xs text-slate-500 font-semibold mb-1">ژمارەی وەسڵەکان</div>
+                        <div id="alltime-sales-count" class="text-lg font-black text-emerald-700 tracking-tight">0 وەسڵ</div>
+                    </div>
+                </div>
+
+                <!-- Chronological List of Completed Receipts -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                        <h2 class="text-sm font-extrabold text-slate-800">وەسڵە فرۆشراوەکان</h2>
+                        <span class="text-xs text-slate-400">دەست بنێ بۆ کردنەوەی وردەکاری</span>
+                    </div>
+                    <div id="sales-history-list" class="space-y-2.5">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+
+                <!-- Data Backup & Restore Section ("پاراستنی داتاکان") -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="p-2.5 bg-emerald-50 rounded-xl text-emerald-700">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-800">پاراستنی داتاکان</h3>
+                            <p class="text-[11px] text-slate-500">هەموو مادە و وەسڵەکانت وەک فایلێک پاشەکەوت بکە</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-2.5 pt-1">
+                        <button onclick="downloadBackup()" class="w-full bg-slate-800 hover:bg-slate-900 active:scale-[0.99] text-white font-bold text-xs py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 min-h-[48px]">
+                            <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                            </svg>
+                            <span>دابەزاندنی کۆپی (Backup)</span>
+                        </button>
+
+                        <label class="w-full bg-emerald-50 hover:bg-emerald-100 active:scale-[0.99] text-emerald-800 border border-emerald-200 font-bold text-xs py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 cursor-pointer min-h-[48px]">
+                            <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                            </svg>
+                            <span>گەڕاندنەوەی داتا (Restore)</span>
+                            <input type="file" id="restore-file-input" accept=".json" onchange="restoreBackup(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+
+        <!-- Fixed Bottom Navigation Bar (3 Tabs) -->
+        <nav class="fixed bottom-0 w-full max-w-[480px] bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] z-30 px-2 py-1.5 grid grid-cols-3 gap-1 no-print">
+            <button onclick="switchTab('sales')" id="nav-sales" class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-emerald-600 bg-emerald-50 font-extrabold transition min-h-[56px]">
+                <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+                <span class="text-xs">فرۆشتن</span>
+            </button>
+
+            <button onclick="switchTab('products')" id="nav-products" class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-slate-500 hover:bg-slate-50 font-semibold transition min-h-[56px]">
+                <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                </svg>
+                <span class="text-xs">مادەکان</span>
+            </button>
+
+            <button onclick="switchTab('history')" id="nav-history" class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-slate-500 hover:bg-slate-50 font-semibold transition min-h-[56px]">
+                <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                </svg>
+                <span class="text-xs">فرۆشراوەکان</span>
+            </button>
+        </nav>
+
+        <!-- ========================================== -->
+        <!-- MODAL 1: CAMERA BARCODE SCANNER            -->
+        <!-- ========================================== -->
+        <div id="scanner-modal" class="hidden fixed inset-0 z-50 bg-slate-900/85 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-[420px] rounded-3xl overflow-hidden shadow-2xl">
+                <div class="bg-emerald-600 text-white px-4 py-3.5 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-200 animate-ping"></span>
+                        <h3 id="scanner-modal-title" class="font-extrabold text-sm">سکانکردنی بارکۆد</h3>
+                    </div>
+                    <button onclick="closeScanner()" class="bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-xl text-white text-xs font-bold flex items-center gap-1">
+                        <span>داخستن</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="p-4 space-y-3">
+                    <div id="qr-reader" class="w-full bg-slate-900 min-h-[250px] flex items-center justify-center text-white text-xs"></div>
+                    
+                    <!-- Clear Kurdish Guidance if Camera Permission Blocked or Restricted -->
+                    <div id="scanner-error-box" class="hidden bg-rose-50 border border-rose-200 text-rose-900 p-3.5 rounded-2xl text-xs space-y-2 leading-relaxed">
+                        <div class="font-extrabold text-rose-800 flex items-center gap-1.5">
+                            <span>⚠️</span>
+                            <span>کامێرا نەکرایەوە!</span>
+                        </div>
+                        <p id="scanner-error-msg">بۆ ئەوەی کامێرای مۆبایل کار بکات:</p>
+                        <ul class="list-disc pr-4 space-y-1 text-rose-800 font-medium">
+                            <li>وێبسایتەکە لە ناو وێبگەڕی سەرەکی <b>Safari</b> (بۆ ئایفۆن) یان <b>Google Chrome</b> (بۆ ئەندرۆید) بکەرەوە.</li>
+                            <li>لە ناو تێلیگرام، مەسنجەر یان پەنجەرەی تاقیکردنەوە (Preview) کامێرا بلۆک دەکرێت.</li>
+                            <li>کاتێک پرسیاری مۆڵەتی کامێرا دەکات، پەنجە بنێ بە <b>Allow</b>.</li>
+                        </ul>
+                    </div>
+
+                    <p class="text-center text-xs text-slate-500">بارکۆدی کاڵاکە بخەرە ناو چوارگۆشەی کامێراکە (EAN-13, Code-128, QR)</p>
+                    
+                    <button onclick="closeScanner()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm py-3 rounded-xl min-h-[46px]">
+                        داخستن
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- MODAL 2: UNREGISTERED BARCODE PROMPT       -->
+        <!-- ========================================== -->
+        <div id="unregistered-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-[360px] rounded-3xl p-5 shadow-2xl space-y-4 text-center">
+                <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-2xl mx-auto flex items-center justify-center">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                </div>
+                <div class="space-y-1">
+                    <h3 class="text-base font-extrabold text-slate-800">ئەم بارکۆدە تۆمار نەکراوە!</h3>
+                    <p id="unregistered-barcode-text" class="text-sm font-mono font-bold text-emerald-700 bg-emerald-50 py-1.5 px-3 rounded-xl inline-block"></p>
+                    <p class="text-xs text-slate-500 pt-1">دەتەوێت ئێستا ئەم مادەیە لە کۆگا تۆمار بکەیت؟</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="quickRegisterScannedBarcode()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 rounded-xl min-h-[44px]">تۆمارکردنی مادە</button>
+                    <button onclick="closeUnregisteredModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-3 rounded-xl min-h-[44px]">داخستن</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- MODAL 3: DIGITAL RECEIPT POPUP             -->
+        <!-- ========================================== -->
+        <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-[390px] rounded-3xl overflow-hidden shadow-2xl">
+                <div class="bg-emerald-600 text-white p-5 text-center">
+                    <div class="w-12 h-12 bg-white/20 rounded-2xl mx-auto mb-2 flex items-center justify-center">
+                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-black">وەسڵی فرۆشتن</h3>
+                    <p id="receipt-market-name" class="text-xs text-emerald-100 font-semibold mt-0.5">مارکێتەکەم</p>
+                </div>
+
+                <div class="p-5 space-y-3.5">
+                    <div class="flex justify-between text-xs text-slate-500 border-b border-dashed border-slate-300 pb-3">
+                        <span id="receipt-id-text">وەسڵ: #1001</span>
+                        <span id="receipt-date-text">2026/01/01 - 12:00</span>
+                    </div>
+
+                    <div id="receipt-items-container" class="space-y-2 max-h-52 overflow-y-auto text-sm">
+                        <!-- Receipt items injected by JS -->
+                    </div>
+
+                    <div id="receipt-discount-row" class="hidden flex items-center justify-between text-xs text-rose-600 font-bold border-t border-slate-100 pt-2">
+                        <span>داشکاندن:</span>
+                        <span id="receipt-discount-text">0 دینار</span>
+                    </div>
+
+                    <div class="border-t-2 border-dashed border-slate-300 pt-3 flex items-center justify-between">
+                        <span class="font-bold text-slate-700">کۆی گشتی:</span>
+                        <span id="receipt-total-text" class="text-xl font-black text-emerald-600">0 دینار</span>
+                    </div>
+
+                    <p class="text-center text-xs text-slate-400 font-medium">سوپاس بۆ سەردانیکردنتان!</p>
+
+                    <div class="flex gap-2 no-print pt-1">
+                        <button onclick="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-4 py-3.5 rounded-xl flex items-center justify-center gap-1.5 min-h-[48px]">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                            </svg>
+                            <span>چاپکردن</span>
+                        </button>
+                        <button onclick="closeReceiptModal()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-3.5 rounded-xl shadow-md min-h-[48px]">
+                            داخستن و گەڕانەوە
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- MODAL 4: HOSTING & CAMERA GUIDE MODAL      -->
+        <!-- ========================================== -->
+        <div id="hosting-guide-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-[400px] rounded-3xl p-5 shadow-2xl space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <h3 class="text-base font-extrabold text-slate-800">چۆن لینکێکی بەردەوام دروست بکەیت؟</h3>
+                    <button onclick="closeHostingGuideModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
+                </div>
+                <div class="text-xs text-slate-600 space-y-2.5 leading-relaxed">
+                    <p>بۆ ئەوەی کامێرای مۆبایلەکەت بێ کێشە کار بکات و وێبسایتەکە ببێتە لینکێکی هەمیشەیی لەسەر مۆبایلەکەت:</p>
+                    <ol class="list-decimal pr-4 space-y-1.5 font-medium text-slate-700">
+                        <li>ئەم کۆدە وەک فایلێک بە ناوی <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-emerald-700">index.html</code> پاشەکەوت بکە.</li>
+                        <li>لە مۆبایلەکەت بچۆ ناو ماڵپەڕی خۆڕایی <b>app.netlify.com/drop</b> یان <b>tiiny.host</b>.</li>
+                        <li>فایلەکە هەڵبژێرە؛ بە ٥ چرکە لینکێکی پارێزراوی (HTTPS)ت دەداتێ.</li>
+                        <li>لینکەکە لە <b>Chrome</b> یان <b>Safari</b> بکەرەوە و <b>Add to Home Screen</b> دابگرە تا وەک بەرنامە لەسەر شاشەی مۆبایلەکەت دابنرێت.</li>
+                    </ol>
+                </div>
+                <button onclick="closeHostingGuideModal()" class="w-full bg-emerald-600 text-white font-bold text-sm py-3 rounded-xl min-h-[44px]">تێگەیشتم</button>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- MODAL 5: EDIT MARKET NAME DIALOG           -->
+        <!-- ========================================== -->
+        <div id="market-name-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-[360px] rounded-3xl p-5 shadow-2xl space-y-4">
+                <h3 class="text-base font-extrabold text-slate-800">گۆڕینی ناوی مارکێت</h3>
+                <input type="text" id="market-name-input" placeholder="ناوی مارکێتەکەت بنووسە..." class="w-full bg-slate-100 border border-slate-200 focus:border-emerald-600 focus:bg-white rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none min-h-[46px]">
+                <div class="flex gap-2">
+                    <button onclick="saveMarketName()" class="flex-1 bg-emerald-600 text-white font-bold text-sm py-3 rounded-xl min-h-[44px]">پاشەکەوتکردن</button>
+                    <button onclick="closeMarketNameModal()" class="flex-1 bg-slate-100 text-slate-700 font-bold text-sm py-3 rounded-xl min-h-[44px]">داخستن</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- MODAL 6: CUSTOM CONFIRMATION DIALOG        -->
+        <!-- ========================================== -->
+        <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-[350px] rounded-3xl p-5 shadow-2xl space-y-4">
+                <h3 id="confirm-title" class="text-base font-extrabold text-slate-800">دڵنیایت؟</h3>
+                <p id="confirm-message" class="text-sm text-slate-600 leading-relaxed"></p>
+                <div class="flex gap-2 pt-1">
+                    <button id="confirm-yes-btn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm py-3 rounded-xl min-h-[44px]">بەڵێ، دڵنیام</button>
+                    <button onclick="closeConfirmModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-xl min-h-[44px]">نەخێر</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notification Banner -->
+        <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[420px] pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
+            <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl text-sm font-bold flex items-center gap-2.5 border border-slate-700">
+                <span id="toast-icon">✅</span>
+                <span id="toast-text" class="flex-1"></span>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* ==========================================================================
+           STATE MANAGEMENT & LOCALSTORAGE PERSISTENCE
+           ========================================================================== */
+        const STORAGE_KEYS = {
+            INITIALIZED: 'kurd_pos_initialized_v2',
+            PRODUCTS: 'kurd_pos_products_v2',
+            SALES: 'kurd_pos_sales_v2',
+            MARKET_NAME: 'kurd_pos_market_name_v2'
+        };
+
+        // 4 Sample Kurdish market items loaded ONLY on very first run
+        const SAMPLE_PRODUCTS = [
+            { id: 'sample_1', name: 'شەکر ١ کیلۆ', price: 1500, barcode: '6291001001017', stock: 30, isSample: true },
+            { id: 'sample_2', name: 'چای ڕەش ٥٠٠ گرام', price: 4500, barcode: '6291001001024', stock: 20, isSample: true },
+            { id: 'sample_3', name: 'ڕۆنی زەیت ١ لیتر', price: 2750, barcode: '6291001001031', stock: 25, isSample: true },
+            { id: 'sample_4', name: 'دۆشاوی تەماتە ٨٠٠ گرام', price: 1750, barcode: '6291001001048', stock: 40, isSample: true }
+        ];
+
+        let state = {
+            products: [],
+            sales: [],
+            cart: [], // { productId, name, price, barcode, qty }
+            marketName: 'مارکێتەکەم',
+            activeTab: 'sales',
+            pendingUnregisteredBarcode: ''
+        };
+
+        let html5QrCode = null;
+        let scannerMode = 'pos'; // 'pos' or 'register'
+        let isScannerRunning = false;
+        let lastScannedCode = '';
+        let lastScanTime = 0;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            updateHeaderUI();
+            renderPosProducts();
+            renderCart();
+            renderInventoryList();
+            renderSalesHistory();
+        });
+
+        function loadState() {
+            try {
+                const isInitialized = localStorage.getItem(STORAGE_KEYS.INITIALIZED);
+                if (!isInitialized) {
+                    state.products = [...SAMPLE_PRODUCTS];
+                    state.sales = [];
+                    state.marketName = 'مارکێتەکەم';
+                    saveAllState();
+                    localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
+                } else {
+                    state.products = JSON.parse(localStorage.getItem(STORAGE_KEYS.PRODUCTS)) || [];
+                    state.sales = JSON.parse(localStorage.getItem(STORAGE_KEYS.SALES)) || [];
+                    state.marketName = localStorage.getItem(STORAGE_KEYS.MARKET_NAME) || 'مارکێتەکەم';
+                }
+            } catch (err) {
+                console.error('Error loading localStorage:', err);
+                state.products = [...SAMPLE_PRODUCTS];
+            }
+        }
+
+        function saveAllState() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(state.products));
+                localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(state.sales));
+                localStorage.setItem(STORAGE_KEYS.MARKET_NAME, state.marketName);
+            } catch (err) {
+                showToast('کێشە لە پاشەکەوتکردنی داتاکان هەیە!', '⚠️');
+            }
+        }
+
+        /* ==========================================================================
+           FORMATTING & AUDIO FEEDBACK
+           ========================================================================== */
+        function formatDinar(amount) {
+            const num = Math.round(Number(amount) || 0);
+            return num.toLocaleString('en-US') + ' دینار';
+        }
+
+        function playBeepSound() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1100, ctx.currentTime);
+                gain.gain.setValueAtTime(0.18, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.15);
+            } catch (e) {}
+        }
+
+        let toastTimer = null;
+        function showToast(message, icon = '✅') {
+            const banner = document.getElementById('toast-banner');
+            document.getElementById('toast-text').textContent = message;
+            document.getElementById('toast-icon').textContent = icon;
+            
+            banner.classList.remove('opacity-0', '-translate-y-4');
+            banner.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                banner.classList.remove('opacity-100', 'translate-y-0');
+                banner.classList.add('opacity-0', '-translate-y-4');
+            }, 2600);
+        }
+
+        /* ==========================================================================
+           NAVIGATION & HEADER CONTROLS
+           ========================================================================== */
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            
+            ['sales', 'products', 'history'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`nav-${t}`);
+                btn.classList.remove('text-emerald-600', 'bg-emerald-50', 'font-extrabold');
+                btn.classList.add('text-slate-500', 'font-semibold');
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            activeBtn.classList.remove('text-slate-500', 'font-semibold');
+            activeBtn.classList.add('text-emerald-600', 'bg-emerald-50', 'font-extrabold');
+
+            if (tabName === 'sales') {
+                renderPosProducts();
+                renderCart();
+            } else if (tabName === 'products') {
+                renderInventoryList();
+            } else if (tabName === 'history') {
+                renderSalesHistory();
+            }
+        }
+
+        function updateHeaderUI() {
+            document.getElementById('market-name-display').textContent = state.marketName;
+        }
+
+        function openEditMarketName() {
+            document.getElementById('market-name-input').value = state.marketName;
+            document.getElementById('market-name-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('market-name-input').focus(), 100);
+        }
+
+        function closeMarketNameModal() {
+            document.getElementById('market-name-modal').classList.add('hidden');
+        }
+
+        function saveMarketName() {
+            const val = document.getElementById('market-name-input').value.trim();
+            if (!val) {
+                showToast('تکایە ناوێک بنووسە', '⚠️');
+                return;
+            }
+            state.marketName = val;
+            saveAllState();
+            updateHeaderUI();
+            closeMarketNameModal();
+            showToast('ناوی مارکێت نوێکرایەوە', '🏪');
+        }
+
+        function openHostingGuideModal() {
+            document.getElementById('hosting-guide-modal').classList.remove('hidden');
+        }
+
+        function closeHostingGuideModal() {
+            document.getElementById('hosting-guide-modal').classList.add('hidden');
+        }
+
+        /* ==========================================================================
+           CROSS-PLATFORM BARCODE SCANNER (ANDROID CHROME & IOS SAFARI)
+           ========================================================================== */
+        async function openScanner(mode) {
+            scannerMode = mode;
+            const modal = document.getElementById('scanner-modal');
+            const errorBox = document.getElementById('scanner-error-box');
+            const title = document.getElementById('scanner-modal-title');
+            
+            title.textContent = mode === 'pos' ? 'سکانکردنی بارکۆد بۆ فرۆشتن' : 'سکانکردنی بارکۆدی مادەی نوێ';
+            errorBox.classList.add('hidden');
+            modal.classList.remove('hidden');
+
+            if (typeof Html5Qrcode === 'undefined') {
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                // Explicitly support all standard retail 1D & 2D barcode formats
+                const supportedFormats = typeof Html5QrcodeSupportedFormats !== 'undefined' ? [
+                    Html5QrcodeSupportedFormats.EAN_13,
+                    Html5QrcodeSupportedFormats.EAN_8,
+                    Html5QrcodeSupportedFormats.UPC_A,
+                    Html5QrcodeSupportedFormats.UPC_E,
+                    Html5QrcodeSupportedFormats.CODE_128,
+                    Html5QrcodeSupportedFormats.CODE_39,
+                    Html5QrcodeSupportedFormats.QR_CODE
+                ] : undefined;
+
+                if (!html5QrCode) {
+                    html5QrCode = new Html5Qrcode("qr-reader", {
+                        formatsToSupport: supportedFormats,
+                        verbose: false
+                    });
+                }
+
+                if (isScannerRunning) {
+                    await html5QrCode.stop();
+                    isScannerRunning = false;
+                }
+
+                const config = {
+                    fps: 12,
+                    qrbox: { width: 260, height: 150 },
+                    aspectRatio: 1.333,
+                    experimentalFeatures: {
+                        useBarCodeDetectorIfSupported: true
+                    }
+                };
+
+                await html5QrCode.start(
+                    { facingMode: "environment" },
+                    config,
+                    onBarcodeDetected,
+                    () => {}
+                );
+                isScannerRunning = true;
+            } catch (err) {
+                console.warn('Camera start failed:', err);
+                errorBox.classList.remove('hidden');
+            }
+        }
+
+        function onBarcodeDetected(decodedText) {
+            const cleanCode = String(decodedText).trim();
+            const now = Date.now();
+            if (cleanCode === lastScannedCode && (now - lastScanTime) < 1600) {
+                return;
+            }
+            lastScannedCode = cleanCode;
+            lastScanTime = now;
+
+            playBeepSound();
+
+            if (scannerMode === 'register') {
+                document.getElementById('prod-barcode').value = cleanCode;
+                closeScanner();
+                showToast(`بارکۆد وەرگیرا: ${cleanCode}`, '📷');
+            } else {
+                const found = state.products.find(p => p.barcode === cleanCode);
+                if (found) {
+                    addToCart(found.id);
+                    showToast(`زیادکرا: ${found.name}`, '🛒');
+                } else {
+                    closeScanner();
+                    openUnregisteredModal(cleanCode);
+                }
+            }
+        }
+
+        async function closeScanner() {
+            const modal = document.getElementById('scanner-modal');
+            modal.classList.add('hidden');
+            if (html5QrCode && isScannerRunning) {
+                try {
+                    await html5QrCode.stop();
+                } catch (e) {}
+                isScannerRunning = false;
+            }
+        }
+
+        function openUnregisteredModal(barcode) {
+            state.pendingUnregisteredBarcode = barcode;
+            document.getElementById('unregistered-barcode-text').textContent = barcode;
+            document.getElementById('unregistered-modal').classList.remove('hidden');
+        }
+
+        function closeUnregisteredModal() {
+            document.getElementById('unregistered-modal').classList.add('hidden');
+        }
+
+        function quickRegisterScannedBarcode() {
+            const code = state.pendingUnregisteredBarcode;
+            closeUnregisteredModal();
+            switchTab('products');
+            resetProductForm();
+            document.getElementById('prod-barcode').value = code;
+            setTimeout(() => document.getElementById('prod-name').focus(), 150);
+        }
+
+        /* ==========================================================================
+           TAB 1: POS / SELLING & CART LOGIC
+           ========================================================================== */
+        function renderPosProducts() {
+            const query = document.getElementById('pos-search-input').value.trim().toLowerCase();
+            const clearBtn = document.getElementById('pos-clear-search');
+            const container = document.getElementById('pos-quick-products');
+            const countBadge = document.getElementById('pos-available-count');
+
+            if (query) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+
+            const filtered = state.products.filter(p => 
+                p.name.toLowerCase().includes(query) || 
+                p.barcode.toLowerCase().includes(query)
+            );
+
+            countBadge.textContent = `${filtered.length} مادە`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-2 text-center py-6 text-slate-400 text-xs">
+                        هیچ مادەیەک نەدۆزرایەوە. لە بەشی "مادەکان" زیادی بکە.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(p => {
+                const stockNum = Number(p.stock) || 0;
+                const stockClass = stockNum <= 0
+                    ? 'bg-rose-100 text-rose-700'
+                    : stockNum <= 5
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-emerald-100/80 text-emerald-800';
+
+                return `
+                    <button onclick="addToCart('${p.id}')" class="bg-slate-50 hover:bg-emerald-50 active:bg-emerald-100 active:scale-[0.98] transition border border-slate-200/90 hover:border-emerald-300 rounded-xl p-2.5 text-right flex flex-col justify-between min-h-[82px]">
+                        <div class="flex items-start justify-between gap-1 w-full">
+                            <span class="font-bold text-xs text-slate-800 line-clamp-2 leading-snug flex-1">${escapeHTML(p.name)}</span>
+                            <span class="shrink-0 text-[10px] font-extrabold px-1.5 py-0.5 rounded-md ${stockClass}">${stockNum}</span>
+                        </div>
+                        <div class="mt-2 flex items-end justify-between w-full gap-1">
+                            <span class="text-xs font-black text-emerald-600">${formatDinar(p.price)}</span>
+                            <span class="text-[10px] font-mono text-slate-400 truncate max-w-[68px]">${escapeHTML(p.barcode)}</span>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function handlePosSearchEnter(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const query = e.target.value.trim();
+                if (!query) return;
+                const exact = state.products.find(p => p.barcode === query);
+                if (exact) {
+                    addToCart(exact.id);
+                    playBeepSound();
+                    e.target.value = '';
+                    renderPosProducts();
+                    showToast(`زیادکرا: ${exact.name}`, '🛒');
+                } else {
+                    openUnregisteredModal(query);
+                }
+            }
+        }
+
+        function clearPosSearch() {
+            document.getElementById('pos-search-input').value = '';
+            renderPosProducts();
+        }
+
+        function addToCart(productId) {
+            const product = state.products.find(p => p.id === productId);
+            if (!product) return;
+
+            const existing = state.cart.find(item => item.productId === productId);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                state.cart.push({
+                    productId: product.id,
+                    name: product.name,
+                    price: Number(product.price),
+                    barcode: product.barcode,
+                    qty: 1
+                });
+            }
+            renderCart();
+        }
+
+        function updateCartQty(productId, delta) {
+            const idx = state.cart.findIndex(item => item.productId === productId);
+            if (idx === -1) return;
+
+            state.cart[idx].qty += delta;
+            if (state.cart[idx].qty <= 0) {
+                state.cart.splice(idx, 1);
+            }
+            renderCart();
+        }
+
+        function removeFromCart(productId) {
+            state.cart = state.cart.filter(item => item.productId !== productId);
+            renderCart();
+        }
+
+        function clearCart() {
+            state.cart = [];
+            document.getElementById('cart-discount-input').value = '';
+            renderCart();
+        }
+
+        function renderCart() {
+            const listEl = document.getElementById('cart-items-list');
+            const countEl = document.getElementById('cart-item-count');
+            const totalEl = document.getElementById('cart-total-price');
+            const completeBtn = document.getElementById('complete-sale-btn');
+            const clearBtn = document.getElementById('clear-cart-btn');
+            const discountVal = Math.max(0, Number(document.getElementById('cart-discount-input').value) || 0);
+
+            const totalItems = state.cart.reduce((sum, item) => sum + item.qty, 0);
+            const subTotal = state.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const grandTotal = Math.max(0, subTotal - discountVal);
+
+            countEl.textContent = `${totalItems} دانە`;
+            totalEl.textContent = formatDinar(grandTotal);
+            completeBtn.disabled = state.cart.length === 0;
+
+            if (state.cart.length === 0) {
+                clearBtn.classList.add('hidden');
+                listEl.innerHTML = `
+                    <div class="py-8 px-4 text-center space-y-1.5">
+                        <div class="text-slate-300 flex justify-center">
+                            <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+                            </svg>
+                        </div>
+                        <p class="text-xs font-bold text-slate-500">سەبەتە بەتاڵە</p>
+                        <p class="text-[11px] text-slate-400">بارکۆد سکان بکە یان لە سەرەوە کاڵایەک هەڵبژێرە</p>
+                    </div>
+                `;
+                return;
+            }
+
+            clearBtn.classList.remove('hidden');
+
+            listEl.innerHTML = state.cart.map(item => `
+                <div class="p-3 flex items-center justify-between gap-2 bg-white">
+                    <div class="min-w-0 flex-1">
+                        <div class="font-bold text-sm text-slate-800 truncate">${escapeHTML(item.name)}</div>
+                        <div class="text-xs text-slate-500 mt-0.5">
+                            ${formatDinar(item.price)} × ${item.qty} = <span class="font-extrabold text-emerald-600">${formatDinar(item.price * item.qty)}</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="updateCartQty('${item.productId}', 1)" aria-label="زیادکردن" class="w-9 h-9 rounded-xl bg-emerald-100 hover:bg-emerald-200 active:scale-95 text-emerald-800 font-black text-lg flex items-center justify-center">+</button>
+                        <span class="w-7 text-center font-extrabold text-sm text-slate-800">${item.qty}</span>
+                        <button onclick="updateCartQty('${item.productId}', -1)" aria-label="کەمکردنەوە" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-black text-lg flex items-center justify-center">-</button>
+                        <button onclick="removeFromCart('${item.productId}')" aria-label="سڕینەوە" class="w-9 h-9 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 flex items-center justify-center mr-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function completeSale() {
+            if (state.cart.length === 0) return;
+
+            const discount = Math.max(0, Number(document.getElementById('cart-discount-input').value) || 0);
+            const subTotal = state.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const totalAmount = Math.max(0, subTotal - discount);
+            const totalItems = state.cart.reduce((sum, item) => sum + item.qty, 0);
+
+            // Deduct stock from inventory
+            state.cart.forEach(cartItem => {
+                const prod = state.products.find(p => p.id === cartItem.productId);
+                if (prod) {
+                    prod.stock = Math.max(0, (Number(prod.stock) || 0) - cartItem.qty);
+                }
+            });
+
+            const saleRecord = {
+                id: 'INV-' + Date.now().toString().slice(-6),
+                timestamp: new Date().toISOString(),
+                items: state.cart.map(i => ({ ...i })),
+                totalItems,
+                subTotal,
+                discount,
+                totalAmount
+            };
+
+            state.sales.unshift(saleRecord);
+            state.cart = [];
+            document.getElementById('cart-discount-input').value = '';
+            saveAllState();
+
+            renderCart();
+            renderPosProducts();
+            renderInventoryList();
+            renderSalesHistory();
+
+            openReceiptModal(saleRecord);
+        }
+
+        /* ==========================================================================
+           DIGITAL RECEIPT MODAL
+           ========================================================================== */
+        function openReceiptModal(sale) {
+            document.getElementById('receipt-market-name').textContent = state.marketName;
+            document.getElementById('receipt-id-text').textContent = `وەسڵ: #${sale.id}`;
+            document.getElementById('receipt-date-text').textContent = formatDateTime(sale.timestamp);
+
+            const itemsContainer = document.getElementById('receipt-items-container');
+            itemsContainer.innerHTML = sale.items.map(item => `
+                <div class="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-none">
+                    <div class="min-w-0 flex-1 pl-2">
+                        <div class="font-bold text-slate-800 truncate">${escapeHTML(item.name)}</div>
+                        <div class="text-[11px] text-slate-400">${item.qty} × ${formatDinar(item.price)}</div>
+                    </div>
+                    <div class="font-extrabold text-slate-800 shrink-0">${formatDinar(item.price * item.qty)}</div>
+                </div>
+            `).join('');
+
+            const discountRow = document.getElementById('receipt-discount-row');
+            if (sale.discount && sale.discount > 0) {
+                discountRow.classList.remove('hidden');
+                document.getElementById('receipt-discount-text').textContent = '-' + formatDinar(sale.discount);
+            } else {
+                discountRow.classList.add('hidden');
+            }
+
+            document.getElementById('receipt-total-text').textContent = formatDinar(sale.totalAmount);
+            document.getElementById('receipt-modal').classList.remove('hidden');
+        }
+
+        function closeReceiptModal() {
+            document.getElementById('receipt-modal').classList.add('hidden');
+        }
+
+        /* ==========================================================================
+           TAB 2: PRODUCT REGISTRATION & INVENTORY MANAGEMENT
+           ========================================================================== */
+        // Generate valid 13-digit EAN-13 barcode with check digit
+        function generateAutoBarcode() {
+            let base12 = '629';
+            for (let i = 0; i < 9; i++) {
+                base12 += Math.floor(Math.random() * 10);
+            }
+            let sum = 0;
+            for (let i = 0; i < 12; i++) {
+                const digit = parseInt(base12[i], 10);
+                sum += (i % 2 === 0) ? digit : digit * 3;
+            }
+            const checkDigit = (10 - (sum % 10)) % 10;
+            document.getElementById('prod-barcode').value = base12 + checkDigit;
+            showToast('بارکۆدی EAN-13 دروستکرا', '🔢');
+        }
+
+        function saveProduct(e) {
+            e.preventDefault();
+
+            const id = document.getElementById('prod-id').value;
+            const name = document.getElementById('prod-name').value.trim();
+            const price = parseFloat(document.getElementById('prod-price').value);
+            const barcode = document.getElementById('prod-barcode').value.trim();
+            const stock = parseInt(document.getElementById('prod-stock').value, 10);
+
+            if (!name || isNaN(price) || price < 0 || !barcode || isNaN(stock) || stock < 0) {
+                showToast('تکایە هەموو خانەکان بە دروستی پڕبکەرەوە', '⚠️');
+                return;
+            }
+
+            const duplicate = state.products.find(p => p.barcode === barcode && p.id !== id);
+            if (duplicate) {
+                showToast(`ئەم بارکۆدە پێشتر بۆ (${duplicate.name}) تۆمارکراوە!`, '⚠️');
+                return;
+            }
+
+            if (id) {
+                const idx = state.products.findIndex(p => p.id === id);
+                if (idx !== -1) {
+                    state.products[idx] = { ...state.products[idx], name, price, barcode, stock, isSample: false };
+                    showToast('زانیاری مادەکە نوێکرایەوە', '✅');
+                }
+            } else {
+                const newProd = {
+                    id: 'prod_' + Date.now(),
+                    name,
+                    price,
+                    barcode,
+                    stock,
+                    isSample: false
+                };
+                state.products.unshift(newProd);
+                showToast('مادەی نوێ بە سەرکەوتوویی تۆمارکرا', '✅');
+            }
+
+            saveAllState();
+            resetProductForm();
+            renderInventoryList();
+            renderPosProducts();
+        }
+
+        function editProduct(productId) {
+            const prod = state.products.find(p => p.id === productId);
+            if (!prod) return;
+
+            document.getElementById('prod-id').value = prod.id;
+            document.getElementById('prod-name').value = prod.name;
+            document.getElementById('prod-price').value = prod.price;
+            document.getElementById('prod-barcode').value = prod.barcode;
+            document.getElementById('prod-stock').value = prod.stock;
+
+            document.getElementById('product-form-title').innerHTML = `
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                <span>دەستکاریکردنی: ${escapeHTML(prod.name)}</span>
+            `;
+            document.getElementById('save-product-btn-text').textContent = 'نوێکردنەوەی مادە';
+            document.getElementById('cancel-edit-btn').classList.remove('hidden');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetProductForm() {
+            document.getElementById('product-form').reset();
+            document.getElementById('prod-id').value = '';
+            document.getElementById('product-form-title').innerHTML = `
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                <span>تۆمارکردنی مادەی نوێ</span>
+            `;
+            document.getElementById('save-product-btn-text').textContent = 'پاشەکەوتکردنی مادە';
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+        }
+
+        function confirmDeleteProduct(productId) {
+            const prod = state.products.find(p => p.id === productId);
+            if (!prod) return;
+
+            openConfirmModal(
+                'سڕینەوەی مادە',
+                `ئایا دڵنیایت لە سڕینەوەی "${prod.name}"؟`,
+                () => {
+                    state.products = state.products.filter(p => p.id !== productId);
+                    state.cart = state.cart.filter(c => c.productId !== productId);
+                    saveAllState();
+                    renderInventoryList();
+                    renderPosProducts();
+                    renderCart();
+                    showToast('مادەکە سڕایەوە', '🗑️');
+                }
+            );
+        }
+
+        function confirmClearSampleData() {
+            openConfirmModal(
+                'سڕینەوەی مادە نموونەییەکان',
+                'ئایا دەتەوێت هەموو مادە نموونەییە سەرەتاییەکان بسڕیتەوە؟',
+                () => {
+                    state.products = state.products.filter(p => !p.isSample);
+                    saveAllState();
+                    renderInventoryList();
+                    renderPosProducts();
+                    showToast('مادە نموونەییەکان سڕانەوە', '🧹');
+                }
+            );
+        }
+
+        function renderInventoryList() {
+            const query = document.getElementById('inventory-search-input').value.trim().toLowerCase();
+            const container = document.getElementById('inventory-list-container');
+            const badge = document.getElementById('total-products-badge');
+            const sampleBanner = document.getElementById('sample-data-banner');
+
+            const hasSample = state.products.some(p => p.isSample);
+            if (hasSample) {
+                sampleBanner.classList.remove('hidden');
+            } else {
+                sampleBanner.classList.add('hidden');
+            }
+
+            badge.textContent = `${state.products.length} مادە`;
+
+            const filtered = state.products.filter(p => 
+                p.name.toLowerCase().includes(query) || 
+                p.barcode.toLowerCase().includes(query)
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-xs text-slate-400">
+                        هیچ مادەیەک لە لیستەکەدا نییە.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(p => {
+                const stockNum = Number(p.stock) || 0;
+                const stockBadge = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${stockNum <= 5 ? 'bg-rose-50 text-rose-700' : 'bg-slate-200/70 text-slate-700'}">کۆگا: ${stockNum}</span>`;
+
+                return `
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="font-extrabold text-sm text-slate-800 truncate">${escapeHTML(p.name)}</div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-black text-emerald-600">${formatDinar(p.price)}</span>
+                                <span class="text-[11px] font-mono text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200">${escapeHTML(p.barcode)}</span>
+                                ${stockBadge}
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="editProduct('${p.id}')" class="bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-800 border border-amber-200 font-bold text-xs px-3 py-2.5 rounded-xl min-h-[42px]">
+                                دەستکاری
+                            </button>
+                            <button onclick="confirmDeleteProduct('${p.id}')" class="bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-700 border border-rose-200 font-bold text-xs px-3 py-2.5 rounded-xl min-h-[42px]">
+                                سڕینەوە
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /* ==========================================================================
+           TAB 3: SALES REPORTS & DATA BACKUP
+           ========================================================================== */
+        function renderSalesHistory() {
+            const historyList = document.getElementById('sales-history-list');
+            const todayTotalEl = document.getElementById('today-sales-total');
+            const allTimeTotalEl = document.getElementById('alltime-sales-total');
+            const allTimeCountEl = document.getElementById('alltime-sales-count');
+
+            const todayStr = new Date().toISOString().slice(0, 10);
+
+            let todayTotal = 0;
+            let allTimeTotal = 0;
+
+            state.sales.forEach(s => {
+                allTimeTotal += Number(s.totalAmount) || 0;
+                if (s.timestamp && s.timestamp.startsWith(todayStr)) {
+                    todayTotal += Number(s.totalAmount) || 0;
+                }
+            });
+
+            todayTotalEl.textContent = formatDinar(todayTotal);
+            allTimeTotalEl.textContent = formatDinar(allTimeTotal);
+            allTimeCountEl.textContent = `${state.sales.length} وەسڵ`;
+
+            if (state.sales.length === 0) {
+                historyList.innerHTML = `
+                    <div class="py-8 text-center text-xs text-slate-400">
+                        هێشتا هیچ فرۆشتنێک تۆمار نەکراوە.
+                    </div>
+                `;
+                return;
+            }
+
+            historyList.innerHTML = state.sales.map((sale, index) => `
+                <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+                    <button onclick="viewPastReceipt(${index})" class="flex-1 text-right min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold text-xs text-slate-800">#${escapeHTML(sale.id)}</span>
+                            <span class="text-[11px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">${sale.totalItems} دانە</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400 mt-1">${formatDateTime(sale.timestamp)}</div>
+                    </button>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="viewPastReceipt(${index})" class="font-black text-sm text-emerald-600 px-1">
+                            ${formatDinar(sale.totalAmount)}
+                        </button>
+                        <button onclick="confirmDeleteReceipt('${sale.id}')" aria-label="سڕینەوەی وەسڵ" class="w-9 h-9 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function viewPastReceipt(index) {
+            const sale = state.sales[index];
+            if (sale) {
+                openReceiptModal(sale);
+            }
+        }
+
+        function confirmDeleteReceipt(saleId) {
+            openConfirmModal(
+                'سڕینەوەی وەسڵ',
+                `ئایا دڵنیایت لە سڕینەوەی وەسڵی #${saleId}؟`,
+                () => {
+                    state.sales = state.sales.filter(s => s.id !== saleId);
+                    saveAllState();
+                    renderSalesHistory();
+                    showToast('وەسڵەکە سڕایەوە', '🗑️');
+                }
+            );
+        }
+
+        function downloadBackup() {
+            const backupData = {
+                app: 'KurdMarketPOS',
+                version: 2,
+                exportedAt: new Date().toISOString(),
+                marketName: state.marketName,
+                products: state.products,
+                sales: state.sales
+            };
+
+            const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateTag = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `market_backup_${dateTag}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('فایلی پاشەکەوت (Backup) دابەزێنرا', '💾');
+        }
+
+        function restoreBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || !Array.isArray(parsed.products)) {
+                        throw new Error('Invalid backup format');
+                    }
+                    state.products = parsed.products || [];
+                    state.sales = Array.isArray(parsed.sales) ? parsed.sales : [];
+                    if (parsed.marketName) state.marketName = parsed.marketName;
+
+                    saveAllState();
+                    updateHeaderUI();
+                    renderPosProducts();
+                    renderCart();
+                    renderInventoryList();
+                    renderSalesHistory();
+                    showToast('هەموو داتاکان بە سەرکەوتوویی گەڕێنرانەوە!', '🎉');
+                } catch (err) {
+                    showToast('فایلەکە نادروستە یان تێکچووە!', '❌');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        /* ==========================================================================
+           CUSTOM CONFIRMATION MODAL & HELPERS
+           ========================================================================== */
+        let confirmCallback = null;
+
+        function openConfirmModal(title, message, onYes) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onYes;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+            if (typeof confirmCallback === 'function') {
+                confirmCallback();
+            }
+            closeConfirmModal();
+        });
+
+        function formatDateTime(isoStr) {
+            try {
+                const d = new Date(isoStr);
+                const yyyy = d.getFullYear();
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                const dd = String(d.getDate()).padStart(2, '0');
+                const hh = String(d.getHours()).padStart(2, '0');
+                const min = String(d.getMinutes()).padStart(2, '0');
+                return `${yyyy}/${mm}/${dd} - ${hh}:${min}`;
+            } catch {
+                return isoStr;
+            }
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+    </script>
+</body>
+</html>
